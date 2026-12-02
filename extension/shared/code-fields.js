@@ -431,11 +431,7 @@ export function runCodeFieldAction({
     return { ok: true };
   }
   setInputValue(targetInput, code);
-  if (
-    targetInput.isConnected === false ||
-    ![...document.querySelectorAll("input")].includes(targetInput) ||
-    targetInput.value !== code
-  )
+  if (!document.contains(targetInput) || targetInput.value !== code)
     return {
       ok: false,
       error: "The verification-code field changed while filling it. Try again.",

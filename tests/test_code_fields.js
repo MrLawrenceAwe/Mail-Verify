@@ -86,18 +86,17 @@ test("inline fill stays on its mounted field when focus moves", () => {
   assert.equal(focused.value, undefined);
 });
 
-test("does not report success when a single code field is replaced or cleared", () => {
-  for (const replace of [true, false]) {
+test("does not report success when a single code field leaves the document or is cleared", () => {
+  for (const change of ["detach", "move to a shadow tree", "clear"]) {
     let current = new FakeInput({ name: "verification_code" });
     const original = current;
     original.dispatchEvent = function (event) {
       this.events.push(event.type);
       if (event.type !== "input") return;
-      if (replace) {
-        this.isConnected = false;
+      if (change === "clear") this.value = "";
+      else {
+        this.isConnected = change !== "detach";
         current = new FakeInput({ name: "verification_code" });
-      } else {
-        this.value = "";
       }
     };
     const context = createVerificationFieldHarness({
@@ -106,7 +105,7 @@ test("does not report success when a single code field is replaced or cleared", 
     const result = context.handle({ action: "fill", code: "123456" });
     assert.equal(result.ok, false);
     assert.equal(original.focused, undefined);
-    if (replace) assert.equal(current.value, undefined);
+    if (change !== "clear") assert.equal(current.value, undefined);
   }
 });
 

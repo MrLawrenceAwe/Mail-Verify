@@ -55,6 +55,7 @@ export class FakeInput {
 
 // Chrome serializes the entry point. Evaluate it without module dependencies.
 export function createVerificationFieldHarness(overrides = {}) {
+  const { document, ...globals } = overrides;
   const context = vm.createContext({
     getComputedStyle: contextStyle,
     HTMLInputElement: FakeInput,
@@ -65,7 +66,16 @@ export function createVerificationFieldHarness(overrides = {}) {
         this.type = type;
       }
     },
-    ...overrides,
+    document: {
+      contains(node) {
+        return (
+          node.isConnected !== false &&
+          [...this.querySelectorAll("input")].includes(node)
+        );
+      },
+      ...document,
+    },
+    ...globals,
   });
   context.handle = vm.runInContext(
     `(${runCodeFieldAction.toString()})`,

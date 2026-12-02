@@ -63,13 +63,13 @@ Background sessions close after 15 seconds without a new check. The popup reuses
 
 ### Inbox scan invariants
 
-[InboxSession](../companion/inbox_session.py) discovers and queues at most 30 recent messages, then downloads eligible bodies newest first in batches of five. It processes every returned body before returning a batch's results; empty batches continue within the scan budget. Deferred bodies remain queued behind newly arrived mail.
+[InboxSession](../companion/inbox_session.py) downloads eligible bodies in descending UID order in batches of five. It processes every returned body before returning a batch's results; empty batches continue within the scan budget. Deferred bodies share a queue with new arrivals. Before downloading, the scan drops bodies older than ten minutes and keeps at most the 30 highest UIDs. Once there are results from five distinct senders, the scan also drops queued bodies at or below the oldest of those five results, comparing arrival time and using UID to break ties.
 
 Initial discovery inspects the newest 30 inbox messages; incremental discovery retains up to 30 newly arrived message UIDs at a time. Messages whose reported `RFC822.SIZE` exceeds 1,000,000 bytes are excluded, including messages whose attachments push the total above that limit. These limits can omit otherwise recent verification mail.
 
 Missing or incomplete metadata rows and missing bodies are retried within the discovery limits. Initial discovery remembers processed bodies, including messages without results, so retries advance rather than repeatedly downloading the newest batch. Discovery progress and body completion are tracked separately; retry state clears when discovery completes or the connection closes.
 
-Each inbox retains the union of its five newest results and the newest result from each of five distinct senders, giving at most nine results. Cached results and queued bodies expire after ten minutes. Each check reloads credentials. Removed or changed accounts lose their cached results immediately, and an in-flight worker closes its connection when it finishes.
+Each inbox retains the union of its five newest results and the newest result from each of five distinct senders, giving at most nine results. Cached results expire after ten minutes. Each check reloads credentials. Removed or changed accounts lose their cached results immediately, and an in-flight worker closes its connection when it finishes.
 
 ## Detection and freshness rules
 

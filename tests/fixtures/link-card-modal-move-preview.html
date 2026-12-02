@@ -22,26 +22,22 @@
     <script type="module">
       import { startEmailLinkCard } from "../../extension/inline/email-link-card-controller.js";
       import { makeEmailLinkMessage } from "../support/mail_results.js";
-      import { createMockInlineRuntime } from "../support/mock_inline_runtime.js";
+      import { createPreviewInlineRuntime } from "../support/mock_inline_runtime.js";
 
       const main = document.querySelector("main");
       const form = main.querySelector("form");
       const dialog = document.querySelector("dialog");
       const receivedAt = Date.now();
       window.chrome = {
-        runtime: createMockInlineRuntime(() => ({
-          ok: true,
-          confirmationOrSignInLinks: [
-            makeEmailLinkMessage({
-              accountEmail: "preview@yahoo.com",
-              sender: "auth@example.test",
-              subject: "Confirm your account",
-              url: "https://example.test/verify",
-              receivedAt,
-            }),
-          ],
-          scanPending: false,
-        })),
+        runtime: createPreviewInlineRuntime("confirmationOrSignInLinks", () =>
+          makeEmailLinkMessage({
+            accountEmail: "preview@yahoo.com",
+            sender: "auth@example.test",
+            subject: "Confirm your account",
+            url: "https://example.test/verify",
+            receivedAt,
+          }),
+        ),
       };
       document.querySelector("#move").onclick = () => {
         dialog.append(form);

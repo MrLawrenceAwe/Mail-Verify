@@ -138,13 +138,16 @@ export function startEmailLinkCard({
       else polling.schedule(checkForLinks, scanSchedule.pollDelayMs);
     }
   }
+  function resetStep(cutoff) {
+    unmountCard();
+    dismissed = false;
+    activeStep = null;
+    minReceivedAtMs = cutoff;
+  }
   function syncLinkCard() {
     if (lastURL !== location.href) {
-      unmountCard();
+      resetStep();
       lastURL = location.href;
-      dismissed = false;
-      activeStep = null;
-      minReceivedAtMs = undefined;
     }
     if (document.hidden) {
       unmountCard();
@@ -152,23 +155,16 @@ export function startEmailLinkCard({
     }
     const nextStep = hasDetectedCodeField() ? null : detectStep(document);
     if (nextStep === null) {
-      unmountCard();
-      dismissed = false;
-      activeStep = null;
-      minReceivedAtMs = undefined;
+      resetStep();
       polling.endPollingWindow();
       return;
     }
     if (activeStep && !isSameLinkStep(activeStep, nextStep)) {
-      unmountCard();
-      dismissed = false;
-      activeStep = null;
       // A changed panel can represent a different signup. IMAP arrival times
       // have one-second precision, so start with the next second to exclude
       // links delivered just before this step appeared.
-      minReceivedAtMs = Math.max(
-        minReceivedAtMs ?? -Infinity,
-        nextSecondCutoff(clock.now()),
+      resetStep(
+        Math.max(minReceivedAtMs ?? -Infinity, nextSecondCutoff(clock.now())),
       );
       polling.endPollingWindow();
     }

@@ -58,7 +58,7 @@
     <script type="module">
       import { startCodePicker } from "/extension/inline/code-picker-controller.js";
       import { makeVerificationCodeMessage } from "/tests/support/mail_results.js";
-      import { createMockInlineRuntime } from "/tests/support/mock_inline_runtime.js";
+      import { createPreviewInlineRuntime } from "/tests/support/mock_inline_runtime.js";
 
       // Synthetic mail response; no native bridge or real inbox access in this fixture.
       document.getElementById("previewControls").hidden = !new URL(
@@ -72,7 +72,7 @@
         receivedAt: Date.now(),
       });
       window.chrome = {
-        runtime: createMockInlineRuntime(() => ({ ok: true, codes: [item] })),
+        runtime: createPreviewInlineRuntime("codes", () => item),
       };
       for (const id of ["resendEmail", "sendAgain"])
         document.getElementById(id).onclick = () => {

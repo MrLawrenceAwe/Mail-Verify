@@ -186,11 +186,13 @@ test("failed selections after polling finishes retain their specific error", asy
 test("retries temporary mail errors", async () => {
   const { controls, timers, state } = await createPopupHarness();
   state.fetchCodes = async () => {
+    state.now += 3000;
     throw Error("Temporary mail error");
   };
   controls.checkCodes.trigger();
   await waitForAsyncCallbacks();
   assert.equal(timers.length, 1, "retry after temporary errors");
+  assert.equal([...timers.values()][0].delay, 8000);
   assert.equal(controls.status.textContent, "Temporary mail error");
   assert.equal(controls.results.querySelectorAll("button").length, 0);
 });

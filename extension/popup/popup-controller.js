@@ -159,7 +159,6 @@ export function createPopupController({
     const check = {};
     activeCheck = check;
     const startedAt = clock.now();
-    let failed = false;
     view.setStatus("Checking your connected inboxes…");
     try {
       const { collectOnly } = scanSchedule.beginRequest();
@@ -187,7 +186,6 @@ export function createPopupController({
         );
       }
     } catch (error) {
-      failed = true;
       if (!userActionInProgress && activeCheck === check) {
         scanSchedule.clearPending();
         view.clearResults();
@@ -198,7 +196,7 @@ export function createPopupController({
       if (activeCheck === check) {
         activeCheck = undefined;
         scheduleCheck(
-          failed
+          checkIssue?.error
             ? DEFAULT_SCAN_INTERVAL_MS
             : scanSchedule.pending
               ? scanSchedule.pollDelayMs
