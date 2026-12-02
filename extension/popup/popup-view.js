@@ -107,48 +107,40 @@ export function createPopupView(
     renderedResultsKey = undefined;
   }
 
-  function renderCodes(codes) {
-    const key = JSON.stringify(codes);
-    if (key === renderedResultsKey) return;
-    renderedResultsKey = key;
-    getElement("results").replaceChildren();
-    for (const item of codes) {
-      const card = document.createElement("article");
-      card.className = "card";
-      for (const [tag, className, value] of [
-        ["div", "code", item.code],
-        ["p", "account-email", item.accountEmail],
-        ["p", "result-detail", formatSenderLabel(item.sender)],
-        ["p", "subject", item.subject],
-        ["p", "result-detail", formatReceivedAt(item.receivedAt)],
-      ]) {
-        const element = document.createElement(tag);
-        element.className = className;
-        element.textContent = value;
-        card.append(element);
-      }
-      const button = document.createElement("button");
-      button.textContent = MAIL_PRESENTATION.codes.actionLabel;
-      button.addEventListener("click", () => onFillCode(item, button));
-      card.append(button);
-      getElement("results").append(card);
+  function appendCodeDetails(card, item) {
+    for (const [tag, className, value] of [
+      ["div", "code", item.code],
+      ["p", "account-email", item.accountEmail],
+      ["p", "result-detail", formatSenderLabel(item.sender)],
+      ["p", "subject", item.subject],
+      ["p", "result-detail", formatReceivedAt(item.receivedAt)],
+    ]) {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.textContent = value;
+      card.append(element);
     }
   }
 
-  function renderLinks(links, mailType) {
-    const key = mailType + ":" + JSON.stringify(links);
+  function renderResults(items, mailType) {
+    const key = mailType + ":" + JSON.stringify(items);
     if (key === renderedResultsKey) return;
     renderedResultsKey = key;
-    getElement("results").replaceChildren();
-    for (const item of links) {
+    const results = getElement("results");
+    results.replaceChildren();
+    const isCode = mailType === "codes";
+    const onSelect = isCode ? onFillCode : onUseLink;
+    const { actionLabel } = MAIL_PRESENTATION[mailType];
+    for (const item of items) {
       const card = document.createElement("article");
       card.className = "card";
-      appendEmailLinkDetails(document, card, item, "result-detail");
+      if (isCode) appendCodeDetails(card, item);
+      else appendEmailLinkDetails(document, card, item, "result-detail");
       const button = document.createElement("button");
-      button.textContent = MAIL_PRESENTATION[mailType].actionLabel;
-      button.addEventListener("click", () => onUseLink(item, button));
+      button.textContent = actionLabel;
+      button.addEventListener("click", () => onSelect(item, button));
       card.append(button);
-      getElement("results").append(card);
+      results.append(card);
     }
   }
 
@@ -174,7 +166,6 @@ export function createPopupView(
     markLinkOpened,
     renderAccounts,
     clearResults,
-    renderCodes,
-    renderLinks,
+    renderResults,
   };
 }

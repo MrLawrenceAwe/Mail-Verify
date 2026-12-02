@@ -11,7 +11,7 @@
 import { startCodePicker } from '../../extension/inline/code-picker-controller.js';
 import { startEmailLinkCard } from '../../extension/inline/email-link-card-controller.js';
 import { makeVerificationCodeMessage, makeEmailLinkMessage } from "../support/mail_results.js";
-import { createMockInlineRuntime } from '../support/mock_inline_runtime.js';
+import { createPreviewInlineRuntime } from '../support/mock_inline_runtime.js';
 const mode = new URL(location.href).searchParams.get('mode') || 'page-reset';
 let panel = document.createElement(mode.startsWith('modal') ? 'dialog' : 'main');
 panel.innerHTML = mode === 'modal-code'
@@ -40,8 +40,7 @@ const metadata = { accountEmail:'preview@yahoo.com', sender:'auth@example.test',
 const item = mailType === 'codes'
   ? makeVerificationCodeMessage({ ...metadata, code:'331519', subject:'Your verification email' })
   : makeEmailLinkMessage({ ...metadata, url:'https://example.test/reset', subject:'Reset your password' });
-window.chrome = { runtime:createMockInlineRuntime(() => ({ ok:true,
-  [mailType]:[item], scanPending:false })) };
+window.chrome = { runtime: createPreviewInlineRuntime(mailType, () => item) };
 panel.querySelector('input')?.addEventListener('input', event => {
   panel.querySelector('#feedback').textContent = event.target.value === item.code ? 'Code filled successfully.' : 'Incorrect code';
 });

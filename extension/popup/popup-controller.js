@@ -169,8 +169,7 @@ export function createPopupController({
           ? response[mailType]
           : response[mailType].filter((item) => isSupportedEmailLinkUrl(item.url));
         scanSchedule.recordResponse(response.scanPending);
-        if (mailType !== "codes") view.renderLinks(results, mailType);
-        else view.renderCodes(results);
+        view.renderResults(results, mailType);
         updateControlAvailability();
         checkIssue = response.warnings?.length
           ? { message: formatAccountCheckWarnings(response.warnings) }

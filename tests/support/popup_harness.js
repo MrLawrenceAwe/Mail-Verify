@@ -2,7 +2,17 @@ import { makeVerificationCodeMessage } from "./mail_results.js";
 import { waitForAsyncCallbacks } from "./async_callbacks.js";
 import { createTimerQueue } from "./timer_queue.js";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createPopupController } from "../../extension/popup/popup-controller.js";
+
+const popupMarkup = readFileSync(
+  new URL("../../extension/popup.html", import.meta.url),
+  "utf8",
+);
+const popupControls = Array.from(
+  popupMarkup.matchAll(/<([\w-]+)\b[^>]*?\s+id=(["'])([^"']+)\2/gi),
+  ([, tag, , id]) => [id, tag.toLowerCase()],
+);
 
 class FakeElement {
   constructor(tag = "div") {
@@ -47,27 +57,7 @@ export async function createPopupHarness({
   statusError,
 } = {}) {
   const controls = Object.fromEntries(
-    [
-      "checkCodes",
-      "checkConfirmationOrSignInLinks",
-      "checkPasswordResetLinks",
-      "accounts",
-      "showAccountSetup",
-      "results",
-      "status",
-      "accountSetup",
-      "companionSetup",
-      "connectedAccountsPanel",
-      "accountForm",
-      "saveAccountSubmit",
-      "password",
-      "email",
-      "codeTarget",
-      "targetPage",
-      "codeContext",
-      "codePageHelp",
-      "linkGuidance",
-    ].map((id) => [id, new FakeElement()]),
+    popupControls.map(([id, tag]) => [id, new FakeElement(tag)]),
   );
   const timers = createTimerQueue();
   const state = {

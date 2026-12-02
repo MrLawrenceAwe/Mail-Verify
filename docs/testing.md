@@ -33,7 +33,7 @@ The suites use synthetic mail and fake Chrome/IMAP connections. Policy and step-
 | `test_code_picker_steps.js`, `test_code_picker_polling.js`, `test_code_picker_positioning.js`, `test_code_picker_selection.js` | Steps, polling, positioning, selection | `support/code_picker_harness.js` |
 | `test_code_picker_position_calculation.js` | Pure positioning calculations and obstacle avoidance | — |
 | `test_email_link_card_steps.js`, `test_email_link_card_polling.js`, `test_email_link_card_mutations.js`, `test_email_link_card_selection.js` | Steps, polling, mutations, selection | `support/email_link_card_harness.js` |
-| `test_popup_*.js` | Polling, accounts, result selection with the real view | `support/popup_harness.js` |
+| `test_popup_*.js` | Polling, accounts, and result selection with the real view and control IDs from `popup.html` | `support/popup_harness.js` |
 | `test_code_fields.js` | Detection and filling, including numeric split-digit length checks | `support/verification_field_harness.js` |
 
 The field harness evaluates the serialized entry point in an isolated VM to verify it has no module-scope dependencies. Code-picker split-digit step tests reuse it with their own document overrides.

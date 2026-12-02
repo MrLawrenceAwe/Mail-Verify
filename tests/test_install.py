@@ -82,6 +82,8 @@ class InstallerTests(unittest.TestCase):
                 )
                 unrelated = destination / "personal-note.txt"
                 unrelated.write_text("Keep this file.")
+                account_lock = destination / "accounts.lock"
+                account_lock.touch()
                 for obsolete in obsolete_paths:
                     obsolete.write_text("old installed module")
                 with patch.object(sys, "argv", ["install.py", "--uninstall"]):
@@ -90,6 +92,7 @@ class InstallerTests(unittest.TestCase):
                 for obsolete in obsolete_paths:
                     self.assertFalse(obsolete.exists())
                 self.assertFalse((destination / "launch-host").exists())
+                self.assertFalse(account_lock.exists())
                 for filename in install.companion_files():
                     self.assertFalse((destination / filename).exists())
                 self.assertEqual(unrelated.read_text(), "Keep this file.")

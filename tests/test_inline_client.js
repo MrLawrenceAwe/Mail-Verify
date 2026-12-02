@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { requestInlineCheck } from "../extension/inline/inline-client.js";
+import { createPreviewInlineRuntime } from "./support/mock_inline_runtime.js";
 
 function runtime() {
   let message, disconnect, sent, closed = false;
@@ -37,6 +38,22 @@ test("collection requests preserve their mode and pending scan status", async ()
   assert.deepEqual(chromeRuntime.sent, { mailType: "confirmationOrSignInLinks", collectOnly: true });
   chromeRuntime.respond({ ok: true, confirmationOrSignInLinks: [], scanPending: true });
   assert.equal((await pending).scanPending, true);
+});
+
+test("preview checks return the current item only for the expected mail type", async () => {
+  let item = { uid: 1 };
+  const chromeRuntime = createPreviewInlineRuntime("passwordResetLinks", () => item);
+  assert.deepEqual(await requestInlineCheck(chromeRuntime, "passwordResetLinks"), {
+    ok: true,
+    passwordResetLinks: [item],
+    scanPending: false,
+  });
+  await assert.rejects(requestInlineCheck(chromeRuntime, "codes"), {
+    message: "Preview expected passwordResetLinks but received codes.",
+  });
+  item = { uid: 2 };
+  const response = await requestInlineCheck(chromeRuntime, "passwordResetLinks");
+  assert.deepEqual(response.passwordResetLinks, [item]);
 });
 
 test("inline check rejects failed responses and closes the port", async () => {

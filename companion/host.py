@@ -9,15 +9,15 @@ import re
 import struct
 import sys
 from contextlib import contextmanager
-from pathlib import Path
 
 from errors import UserError
 from keychain import access_saved_credentials
 from inbox_session import MAIL_EXTRACTORS, connect_imap
 from account_scan_manager import AccountScanManager
+from install_paths import ACCOUNT_LOCK_FILENAME, INSTALL_DIR
 
 MAX_FRAME_BYTES = 16_384
-ACCOUNT_LOCK_PATH = Path.home() / "Library/Application Support/Yahoo Code Fill/accounts.lock"
+ACCOUNT_LOCK_PATH = INSTALL_DIR / ACCOUNT_LOCK_FILENAME
 
 
 @contextmanager

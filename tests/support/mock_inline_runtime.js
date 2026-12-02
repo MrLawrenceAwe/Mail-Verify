@@ -34,3 +34,14 @@ export function createMockInlineRuntime(check) {
     },
   };
 }
+
+export function createPreviewInlineRuntime(expectedMailType, getItem) {
+  return createMockInlineRuntime((mailType) => {
+    if (mailType !== expectedMailType)
+      return {
+        ok: false,
+        error: `Preview expected ${expectedMailType} but received ${mailType}.`,
+      };
+    return { ok: true, [mailType]: [getItem()], scanPending: false };
+  });
+}

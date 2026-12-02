@@ -188,7 +188,7 @@ export function runCodeFieldAction({
           hint.trim(),
         ),
     );
-  const findDigitGroup = (anchor, digitInputs, length) => {
+  const findDigitGroup = (anchor, digitInputs) => {
     const numericFieldIdentity = (input) => {
       if (input.type !== "number" || input.maxLength === 1) return null;
       const hints = getInputHints(input);
@@ -236,11 +236,9 @@ export function runCodeFieldAction({
       return anchor.form && matchesGroup(formGroup) ? formGroup : null;
     };
     const group = smallestGroup(anchor);
-    if (!group || (length !== undefined && group.length !== length))
-      return null;
     // Do not combine a nested OTP group with a separate full-code field or
-    // another group. Establish boundaries before checking the code length.
-    return group.every((input) => {
+    // another group.
+    return group?.every((input) => {
       const ownGroup = smallestGroup(input);
       return (
         ownGroup?.length === group.length &&
@@ -286,10 +284,8 @@ export function runCodeFieldAction({
     };
   // A digit need not carry its own label, but its group must have a code hint.
   const digitInputs = candidates.digitInputs.filter(isUsableInput);
-  const focusedGroup =
-    candidates.digitInputs.includes(focused) && isUsableInput(focused)
-      ? findDigitGroup(focused, digitInputs)
-      : null;
+  const isFocusedDigit = digitInputs.includes(focused);
+  const focusedGroup = isFocusedDigit ? findDigitGroup(focused, digitInputs) : null;
   const focusedCodeInput = focusedGroup
     ? focusedGroup.find((input) => visibleCodeInputs.includes(input))
     : visibleCodeInputs.includes(focused)
@@ -301,6 +297,10 @@ export function runCodeFieldAction({
     (!detectOnly && expectedAnchor) ||
     focusedCodeInput ||
     (visibleCodeInputs.length === 1 ? visibleCodeInputs[0] : null);
+  const discoverInitialGroup = (input) =>
+    (isFocusedDigit && input === focused) || focusedGroup?.includes(input)
+      ? focusedGroup
+      : findDigitGroup(input, digitInputs);
   if (detectOnly) {
     let anchor =
       targetInput ||
@@ -310,7 +310,7 @@ export function runCodeFieldAction({
         ? visibleCodeInputs[0]
         : null);
     if (anchor && isPotentialDigitInput(anchor)) {
-      const group = findDigitGroup(anchor, digitInputs);
+      const group = discoverInitialGroup(anchor);
       // All digits share one suggestion identity, even as focus moves between
       // them. Keep the anchor labelled so filling can validate it again.
       if (group)
@@ -334,36 +334,29 @@ export function runCodeFieldAction({
       candidateCache: candidates,
     };
   }
-  const findUniqueDigitGroup = (digitInputs, length) => {
-    const groups = [];
-    for (const anchor of digitInputs.filter(hasCodeHint)) {
-      const group = findDigitGroup(anchor, digitInputs, length);
-      if (
-        group &&
-        !groups.some(
-          (other) =>
-            other.length === group.length &&
-            other.every((input, index) => input === group[index]),
-        )
-      )
-        groups.push(group);
+  const findUniqueDigitGroup = (inputs, discoverGroup) => {
+    let match = null;
+    for (const anchor of inputs) {
+      if (!hasCodeHint(anchor) || match?.includes(anchor)) continue;
+      const group = discoverGroup(anchor);
+      if (group?.length !== code.length) continue;
+      if (match) return null;
+      match = group;
     }
-    return groups.length === 1 ? groups[0] : null;
+    return match;
   };
-  let fields;
-  if (targetInput && isPotentialDigitInput(targetInput)) {
-    fields = findDigitGroup(targetInput, digitInputs, code.length);
-  } else if (!targetInput) {
-    fields = findUniqueDigitGroup(digitInputs, code.length);
-  }
+  const selectedGroup = targetInput && isPotentialDigitInput(targetInput)
+    ? discoverInitialGroup(targetInput)
+    : null;
+  let group = selectedGroup?.length === code.length ? selectedGroup : null;
+  if (!targetInput) group = findUniqueDigitGroup(digitInputs, discoverInitialGroup);
   if (
-    !fields &&
+    !group &&
     (!targetInput ||
       targetInput.maxLength === 1 ||
       // Reject a numeric split group with the wrong digit count, but do not
       // mistake separate full-length numeric code fields for a split group.
-      (targetInput.type === "number" &&
-        findDigitGroup(targetInput, digitInputs)) ||
+      selectedGroup ||
       (targetInput.maxLength > 0 && targetInput.maxLength < code.length))
   ) {
     return {
@@ -386,31 +379,35 @@ export function runCodeFieldAction({
     codeHints.clear();
     contextMatches.clear();
   };
-  if (fields) {
-    const form = fields[0].form;
-    let groupRoot = fields[0].parentElement;
-    while (groupRoot && !fields.every((input) => isInside(input, groupRoot)))
+  if (group) {
+    const form = group[0].form;
+    let groupRoot = group[0].parentElement;
+    while (groupRoot && !group.every((input) => isInside(input, groupRoot)))
       groupRoot = groupRoot.parentElement;
     // Box replacements may retain the same step, but a removed group must
     // never redirect the remaining digits into another verification widget.
-    const getDigitInputs = () =>
-      !groupRoot || groupRoot.isConnected === false || form?.isConnected === false
-        ? []
-        : [...scope.querySelectorAll("input")].filter(
-            (input) =>
-              input.form === form &&
-              isInside(input, groupRoot) &&
-              isPotentialDigitInput(input) &&
-              isUsableInput(input),
-          );
-    let group = fields;
+    const rediscoverGroup = (previousDigit) => {
+      if (
+        !groupRoot ||
+        groupRoot.isConnected === false ||
+        form?.isConnected === false
+      )
+        return null;
+      const inputs = [...scope.querySelectorAll("input")].filter(
+        (input) =>
+          input.form === form &&
+          isInside(input, groupRoot) &&
+          isPotentialDigitInput(input) &&
+          isUsableInput(input),
+      );
+      const discoverGroup = (input) => findDigitGroup(input, inputs);
+      if (!inputs.includes(previousDigit))
+        return findUniqueDigitGroup(inputs, discoverGroup);
+      const currentGroup = discoverGroup(previousDigit);
+      return currentGroup?.length === code.length ? currentGroup : null;
+    };
     for (let index = 0; index < code.length; index++) {
-      // Reuse discovery until the first write; input handlers may replace the
-      // fields after each digit, so later writes rediscover the group.
-      const currentDigitInputs = index === 0 ? digitInputs : getDigitInputs();
-      group = currentDigitInputs.includes(group[index])
-        ? findDigitGroup(group[index], currentDigitInputs, code.length)
-        : findUniqueDigitGroup(currentDigitInputs, code.length);
+      if (index > 0) group = rediscoverGroup(group[index]);
       if (!group) {
         return {
           ok: false,
@@ -420,10 +417,7 @@ export function runCodeFieldAction({
       }
       setInputValue(group[index], code[index]);
     }
-    const currentDigitInputs = getDigitInputs();
-    const currentGroup = currentDigitInputs.includes(group[0])
-      ? findDigitGroup(group[0], currentDigitInputs, code.length)
-      : findUniqueDigitGroup(currentDigitInputs, code.length);
+    const currentGroup = rediscoverGroup(group[0]);
     if (
       !currentGroup ||
       currentGroup.some((input, index) => input.value !== code[index])

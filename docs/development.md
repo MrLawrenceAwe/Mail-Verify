@@ -50,7 +50,8 @@ one state record per account containing its session, pending scan, cached result
 and warning; `inbox_session.py` owns IMAP connections and discovery.
 Code and link extractors share MIME/visible-HTML traversal in `email_content.py`.
 `keychain.py` handles credentials, `errors.py` defines user-facing errors, and
-`install.py` installs or removes runtime modules.
+`install.py` installs or removes runtime modules and shares the account lock
+location with the host through `install_paths.py`.
 
 Each native-host process has its own thread pool with up to four concurrent account scans. Background sessions for each mail type and the popup use separate native-host processes, so this is not an application-wide limit. The scan manager waits up to 250 ms for worker futures before collecting completed results and reporting pending work. Later polls collect that work without overlapping scans for the same session. Collection polls do not rescan accounts that already finished. Cached results expire after ten minutes. Removing an account or changing credentials or mail type discards its results immediately and closes its connection after any active worker finishes.
 
@@ -129,7 +130,7 @@ The shared mutation inspector charges character-data records against the same no
 
 ## Installation identity and updates
 
-Follow the [installation and update instructions](setup.md#setup), then refresh affected web pages.
+See [how to update an existing installation](setup.md#update-an-existing-installation).
 
 Expected extension ID: `ggmcbkkmgcdiimnpkekakaegmclkgkjj`.
 

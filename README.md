@@ -33,13 +33,14 @@ Chrome starts the companion on demand. No background login item, public server, 
 
 ## Development and tests
 
-Requires Node.js 22+ and Python 3.9+ for the automated checks:
+The automated checks require Node.js 22+ and Python 3.9+.
 
 ```sh
 npm test
+npm run check
 ```
 
-CI runs both suites on macOS. Tests do not require Yahoo credentials or access Keychain. See [the developer guide](docs/development.md) for architecture and [testing and previews](docs/testing.md) for synthetic fixtures and checks requiring a real inbox.
+CI runs the test suites and the static reference and syntax checks on macOS. Tests do not require Yahoo credentials or access Keychain. See [the developer guide](docs/development.md) for architecture and [testing and previews](docs/testing.md) for synthetic fixtures and checks requiring a real inbox.
 
 ## References
 

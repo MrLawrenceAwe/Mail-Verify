@@ -8,9 +8,10 @@ import shlex
 import shutil
 import sys
 
+from install_paths import ACCOUNT_LOCK_FILENAME, INSTALL_DIR
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 HOME_DIR = Path.home()
-INSTALL_DIR = HOME_DIR / "Library/Application Support/Yahoo Code Fill"
 HOST_MANIFEST_PATH = (
     HOME_DIR
     / "Library/Application Support/Google/Chrome/NativeMessagingHosts/local.yahoo_code_fill.json"
@@ -35,7 +36,7 @@ def main():
     if "--uninstall" in sys.argv:
         HOST_MANIFEST_PATH.unlink(missing_ok=True)
         # Only remove files owned by this installer. Use Remove account in the popup first.
-        for name in (*files, *OBSOLETE_COMPANION_FILES, "launch-host", "accounts.lock"):
+        for name in (*files, *OBSOLETE_COMPANION_FILES, "launch-host", ACCOUNT_LOCK_FILENAME):
             (INSTALL_DIR / name).unlink(missing_ok=True)
         print(
             "Companion removed. Remove the extension in Chrome. To remove credentials, delete local.yahoo_code_fill in Keychain Access."
