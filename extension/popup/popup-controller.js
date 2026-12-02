@@ -46,6 +46,7 @@ export function createPopupController({
     view.renderAccounts(accountEmails);
     view.clearResults();
     selectionCompleted = false;
+    updateControlAvailability();
     if (!accountEmails.length) {
       polling.endPollingWindow();
       view.setStatus("No email accounts connected.");
@@ -64,12 +65,18 @@ export function createPopupController({
     activeCheck = undefined;
     closeSession();
   }
+  function updateControlAvailability() {
+    view.setControlsDisabled({
+      accountAndCheckDisabled: userActionInProgress,
+      resultsDisabled:
+        userActionInProgress ||
+        selectionCompleted ||
+        (mailType === "codes" && !targetTab),
+    });
+  }
   function setUserActionInProgress(inProgress) {
     userActionInProgress = inProgress;
-    view.setBusy(inProgress);
-    view.setResultButtonsDisabled(
-      inProgress || selectionCompleted || (mailType === "codes" && !targetTab),
-    );
+    updateControlAvailability();
   }
   async function useSelectedResult(action) {
     if (userActionInProgress) return;
@@ -155,7 +162,7 @@ export function createPopupController({
     let failed = false;
     view.setStatus("Checking your connected inboxes…");
     try {
-      const collectOnly = scanSchedule.beginRequest();
+      const { collectOnly } = scanSchedule.beginRequest();
       const response = await sendSessionRequest(mailType, collectOnly);
       if (!userActionInProgress && activeCheck === check) {
         const results = mailType === "codes"
@@ -163,7 +170,8 @@ export function createPopupController({
           : response[mailType].filter((item) => isSupportedEmailLinkUrl(item.url));
         scanSchedule.recordResponse(response.scanPending);
         if (mailType !== "codes") view.renderLinks(results, mailType);
-        else view.renderCodes(results, targetTab);
+        else view.renderCodes(results);
+        updateControlAvailability();
         checkIssue = response.warnings?.length
           ? { message: formatAccountCheckWarnings(response.warnings) }
           : undefined;
@@ -211,7 +219,7 @@ export function createPopupController({
     // Retain unchanged cards, but restore their actions for a new selection.
     selectionCompleted = false;
     view.resetResultLabels(mailType);
-    setUserActionInProgress(false);
+    updateControlAvailability();
     view.setMailType(mailType);
     startPolling();
   }

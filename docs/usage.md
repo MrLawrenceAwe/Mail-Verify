@@ -20,7 +20,7 @@ Automatic checking runs in two-minute windows. Hiding a tab stops new on-page ch
 
 Opening the popup with connected accounts automatically checks for verification codes for up to two minutes. Its check buttons switch email type or restart the two-minute checking window. Keep the popup open while checking.
 
-Checks look for matching codes or links in inbox mail from the last ten minutes. Spam and other folders are excluded. Results from slower accounts may appear later.
+Checks look for the selected type of code or link in connected inboxes, using mail from the last ten minutes. Spam and other folders are excluded. Results from slower accounts may appear later.
 
 The first check considers up to 30 of the newest messages per inbox. Later checks consider up to 30 new arrivals at a time. Checks read message bodies in batches and can defer older messages to a later check once a batch yields results. Messages larger than 1,000,000 bytes (1 MB), including attachments, are skipped. A recent email can therefore be missed in a busy inbox or if it is too large. If an expected result is absent, check Yahoo directly.
 

@@ -186,7 +186,7 @@ test("a dismissed card returns for a new waiting step after the old step disappe
     harness.state.mutate(stepMutation());
     await harness.run(250);
     harness.state.detected = true;
-    harness.state.screenKey = "new signup and recipient";
+    harness.state.mockStep.panel = {};
     harness.state.mutate(stepMutation());
     await harness.run(250);
     assert.equal(harness.state.views.length, 2);
@@ -286,41 +286,50 @@ test("input-button resends invalidate old confirmation and reset links", async (
 });
 
 test("a text update after resend cannot restore an earlier link", async () => {
-  const harness = createEmailLinkCardHarness();
+  const panel = {
+    innerText: "Check your email to confirm your account.",
+    getClientRects: () => [{}],
+    checkVisibility: () => true,
+  };
+  const harness = createEmailLinkCardHarness(panel);
   await waitForAsyncCallbacks();
   harness.state.now = 10050;
   harness.events.click({
     target: { closest: () => ({ textContent: "Resend email" }) },
   });
   await waitForAsyncCallbacks();
-  assert.deepEqual(harness.state.views.at(-1).links, []);
-  harness.state.screenKey = "Confirmation email sent again";
+  const resentView = harness.state.views.at(-1);
+  assert.deepEqual(resentView.links, []);
+  panel.innerText += " Confirmation email sent again.";
   harness.state.mutate(stepMutation());
   await harness.run(250);
-  assert.deepEqual(harness.state.views.at(-1).links, []);
+  assert.equal(harness.state.views.at(-1), resentView);
+  assert.deepEqual(resentView.links, []);
   assert.equal(
-    harness.state.views.at(-1).callbacks.acceptLinkSelection(emailLinkMessage),
+    resentView.callbacks.acceptLinkSelection(emailLinkMessage),
     false,
   );
 });
 
-test("a send confirmation control clears old links on the same screen", async () => {
-  const harness = createEmailLinkCardHarness();
-  await waitForAsyncCallbacks();
-  harness.events.click({
-    target: {
-      closest: () => ({
-        textContent: "Send confirmation email",
-        getAttribute: () => "",
-      }),
-    },
-  });
-  await waitForAsyncCallbacks();
-  assert.deepEqual(harness.state.views.at(-1).links, []);
-  assert.equal(
-    harness.state.views[0].callbacks.acceptLinkSelection(emailLinkMessage),
-    false,
-  );
+test("confirmation and sign-in request controls clear old links on the same screen", async () => {
+  for (const textContent of [
+    "Send confirmation email",
+    "Send sign-in link",
+    "Request login link",
+  ]) {
+    const harness = createEmailLinkCardHarness();
+    await waitForAsyncCallbacks();
+    const oldView = harness.state.views[0];
+    assert.deepEqual(oldView.links, [emailLinkMessage]);
+    harness.events.click({
+      target: { closest: () => ({ textContent }) },
+    });
+    await waitForAsyncCallbacks();
+    assert.equal(harness.state.requests, 2, textContent);
+    assert.equal(oldView.removed, true, textContent);
+    assert.deepEqual(harness.state.views.at(-1).links, [], textContent);
+    assert.equal(oldView.callbacks.acceptLinkSelection(emailLinkMessage), false);
+  }
 });
 
 test("a new confirmation step on the same URL clears links from the previous step", async () => {
@@ -329,7 +338,7 @@ test("a new confirmation step on the same URL clears links from the previous ste
   const oldView = harness.state.views[0];
   assert.deepEqual(oldView.links, [emailLinkMessage]);
   harness.state.now = 20_000;
-  harness.state.screenKey = "second signup";
+  harness.state.mockStep.panel = {};
   harness.state.mutate(stepMutation());
   await harness.run(250);
   assert.equal(oldView.removed, true);
@@ -356,7 +365,7 @@ test("a confirmation step change excludes a link received moments before it", as
   const oldView = harness.state.views[0];
   assert.deepEqual(oldView.links, [emailLinkMessage]);
   harness.state.now = 11_000;
-  harness.state.screenKey = "second signup";
+  harness.state.mockStep.panel = {};
   harness.state.mutate(stepMutation());
   await harness.run(250);
   assert.equal(oldView.removed, true);
@@ -437,7 +446,7 @@ test("reset instructions spanning continuation lines select reset mail", async (
   assert.deepEqual(harness.state.views[0].links, [emailLinkMessage]);
 });
 
-test("a purpose change with the same step key discards old results and switches requests", async () => {
+test("changing purpose in the same panel discards old links and switches requests", async () => {
   const harness = createEmailLinkCardHarness();
   await waitForAsyncCallbacks();
   const oldView = harness.state.views.at(-1);

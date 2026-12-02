@@ -15,11 +15,11 @@ test("detects Outlier's delivered sign-in link automatically and tracks its reci
   const document = { querySelectorAll: () => [], body: panel };
   const first = detectEmailLinkStep(document);
   assert.equal(first?.mailType, "confirmationOrSignInLinks");
-  assert.ok(first.key.endsWith(':["preview@yahoo.com"]'));
+  assert.deepEqual(JSON.parse(first.recipientKey), ["preview@yahoo.com"]);
   panel.innerText = panel.innerText.replace("Please wait", "Please wait 15 seconds");
   assert.deepEqual(detectEmailLinkStep(document), first);
   panel.innerText = panel.innerText.replace("preview@yahoo.com", "another@yahoo.com");
-  assert.notEqual(detectEmailLinkStep(document).key, first.key);
+  assert.notEqual(detectEmailLinkStep(document).recipientKey, first.recipientKey);
 });
 
 test("generic delivered links require an email destination and completed delivery", () => {
@@ -66,11 +66,11 @@ test("detects KeenFace's delivered verification-link instruction and tracks its 
   const document = { querySelectorAll: () => [panel] };
   const first = detectEmailLinkStep(document);
   assert.equal(first?.mailType, "confirmationOrSignInLinks");
-  assert.ok(first.key.endsWith(':["preview@yahoo.com"]'));
+  assert.deepEqual(JSON.parse(first.recipientKey), ["preview@yahoo.com"]);
   panel.innerText = panel.innerText.replace("Resend (17)", "Resend (16)");
   assert.deepEqual(detectEmailLinkStep(document), first);
   panel.innerText = panel.innerText.replace("preview@yahoo.com", "another@yahoo.com");
-  assert.notEqual(detectEmailLinkStep(document).key, first.key);
+  assert.notEqual(detectEmailLinkStep(document).recipientKey, first.recipientKey);
 });
 
 test("a verification link must already be sent to email to qualify as a waiting instruction", () => {
@@ -136,7 +136,7 @@ test("distinguishes replacement confirmation panels with identical text", () => 
   const first = detectEmailLinkStep(document);
   assert.deepEqual(detectEmailLinkStep(document), first);
   current = panel();
-  assert.notDeepEqual(detectEmailLinkStep(document), first);
+  assert.notEqual(detectEmailLinkStep(document).panel, first.panel);
 });
 
 test("countdown changes keep the same confirmation step", () => {
@@ -156,7 +156,7 @@ test("status messages and unrelated contact addresses retain the email request i
     panel.innerText += '\nConnection restored.\nContact support@example.test for help. Email help@example.test.';
     assert.deepEqual(detectEmailLinkStep(document), first);
     panel.innerText = panel.innerText.replace('preview@yahoo.com', 'another@yahoo.com');
-    assert.notEqual(detectEmailLinkStep(document).key, first.key);
+    assert.notEqual(detectEmailLinkStep(document).recipientKey, first.recipientKey);
   }
 });
 
@@ -219,11 +219,11 @@ test("step detection reads each visible panel once and returns its purpose separ
   const step = detectEmailLinkStep({ querySelectorAll: () => [panel] });
   assert.equal(reads, 1);
   assert.equal(step.mailType, "passwordResetLinks");
-  assert.doesNotMatch(step.key, /passwordResetLinks|confirmationOrSignInLinks/);
   text = "Confirm your account. Check your email.";
   const confirmationStep = detectEmailLinkStep({ querySelectorAll: () => [panel] });
   assert.equal(reads, 2);
-  assert.equal(confirmationStep.key, step.key);
+  assert.equal(confirmationStep.panel, step.panel);
+  assert.equal(confirmationStep.recipientKey, step.recipientKey);
   assert.equal(confirmationStep.mailType, "confirmationOrSignInLinks");
 });
 

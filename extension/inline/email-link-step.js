@@ -4,13 +4,11 @@ import { findActiveModal } from "./active-modal.js";
 export const EMAIL_LINK_PANEL_SELECTOR =
   "main, [role=main], form, [role=dialog], dialog";
 
-const emailLinkPanelIds = new WeakMap();
-let nextEmailLinkPanelId = 1;
 const MAX_PANEL_NODES = 500;
 const MAX_PANEL_TEXT_UNITS = 10_000;
 const MAX_RENDERED_PANEL_TEXT_UNITS = 2_500;
 
-function recipientIdentity(text) {
+function readRecipientKey(text) {
   return recipientKeyFromText(text, (context) => {
     const instruction = context
       .replace(/\s+/g, " ")
@@ -138,14 +136,10 @@ export function detectEmailLinkStep(document) {
         ? "confirmationOrSignInLinks"
         : null;
     if (!mailType) continue;
-    if (!emailLinkPanelIds.has(panel))
-      emailLinkPanelIds.set(panel, nextEmailLinkPanelId++);
-    // Status text and countdowns do not identify a new email request.
-    // The key tracks panel and recipient; controllers compare mailType separately.
     // Prefer the waiting form inside a larger task panel, so its resend
     // controls cannot be confused with another form in the same main region.
     detectedStep = {
-      key: `${emailLinkPanelIds.get(panel)}:${recipientIdentity(text)}`,
+      recipientKey: readRecipientKey(text),
       mailType,
       panel,
     };

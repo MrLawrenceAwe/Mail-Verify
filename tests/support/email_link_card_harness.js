@@ -26,7 +26,7 @@ export function createEmailLinkCardHarness(
   const state = {
     now: 10000,
     detected: true,
-    screenKey: "first signup",
+    mockStep: { panel: {}, recipientKey: "[]" },
     panel,
     modal,
     hasDetectedCodeField: false,
@@ -82,7 +82,7 @@ export function createEmailLinkCardHarness(
       return state.detected
         ? state.panel
           ? detectEmailLinkStep({ querySelectorAll: () => [state.panel] })
-          : { key: state.screenKey, mailType: state.mailType }
+          : { ...state.mockStep, mailType: state.mailType }
         : null;
     },
     hasDetectedCodeField: () => state.hasDetectedCodeField,

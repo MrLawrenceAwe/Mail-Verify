@@ -25,6 +25,15 @@ import { getPageCoordinator } from "./page-coordinator.js";
 import { createInlinePollingLifecycle } from "../shared/polling-lifecycle.js";
 import { mountSuggestion, suggestionMountRoot } from "./suggestion-mount.js";
 
+function isSameLinkStep(current, next) {
+  return (
+    next !== null &&
+    current.panel === next.panel &&
+    current.recipientKey === next.recipientKey &&
+    current.mailType === next.mailType
+  );
+}
+
 export function startEmailLinkCard({
   environment = globalThis,
   detectStep = detectEmailLinkStep,
@@ -54,14 +63,6 @@ export function startEmailLinkCard({
   let activeStep = null;
   let currentLinks = [];
   let checkIssueMessage = "";
-  function isCurrentStep() {
-    const step = detectStep(document);
-    return (
-      activeStep !== null &&
-      step?.key === activeStep.key &&
-      step?.mailType === activeStep.mailType
-    );
-  }
   function unmountCard() {
     polling.invalidateChecks();
     view?.host.remove();
@@ -72,7 +73,12 @@ export function startEmailLinkCard({
     unmountCard();
   }
   function pageStepChanged() {
-    return lastURL !== location.href || hasDetectedCodeField() || !isCurrentStep();
+    return (
+      lastURL !== location.href ||
+      hasDetectedCodeField() ||
+      !activeStep ||
+      !isSameLinkStep(activeStep, detectStep(document))
+    );
   }
   function canApplyCheck(token) {
     if (!checks.isCurrent(token) || !view || document.hidden) return false;
@@ -94,7 +100,7 @@ export function startEmailLinkCard({
     const { mailType } = activeStep;
     const checkToken = checks.start();
     try {
-      const collectOnly = scanSchedule.beginRequest();
+      const { collectOnly } = scanSchedule.beginRequest();
       const response = await requestInlineCheck(
         chrome.runtime,
         mailType,
@@ -153,11 +159,7 @@ export function startEmailLinkCard({
       polling.endPollingWindow();
       return;
     }
-    if (
-      activeStep &&
-      (nextStep.key !== activeStep.key ||
-        nextStep.mailType !== activeStep.mailType)
-    ) {
+    if (activeStep && !isSameLinkStep(activeStep, nextStep)) {
       unmountCard();
       dismissed = false;
       activeStep = null;

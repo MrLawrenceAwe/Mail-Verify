@@ -57,17 +57,15 @@ export function createPopupView(
     getElement("email").value = "";
   }
 
-  function setBusy(disabled) {
-    getElement("saveAccountSubmit").disabled = disabled;
-    getElement("showAccountSetup").disabled = disabled;
-    for (const [id] of checkButtonMailTypes) getElement(id).disabled = disabled;
+  function setControlsDisabled({ accountAndCheckDisabled, resultsDisabled }) {
+    getElement("saveAccountSubmit").disabled = accountAndCheckDisabled;
+    getElement("showAccountSetup").disabled = accountAndCheckDisabled;
+    for (const [id] of checkButtonMailTypes)
+      getElement(id).disabled = accountAndCheckDisabled;
     for (const button of getElement("accounts").querySelectorAll("button"))
-      button.disabled = disabled;
-  }
-
-  function setResultButtonsDisabled(disabled) {
+      button.disabled = accountAndCheckDisabled;
     for (const button of getElement("results").querySelectorAll("button"))
-      button.disabled = disabled;
+      button.disabled = resultsDisabled;
   }
 
   function resetResultLabels(mailType) {
@@ -109,7 +107,7 @@ export function createPopupView(
     renderedResultsKey = undefined;
   }
 
-  function renderCodes(codes, targetTab) {
+  function renderCodes(codes) {
     const key = JSON.stringify(codes);
     if (key === renderedResultsKey) return;
     renderedResultsKey = key;
@@ -131,7 +129,6 @@ export function createPopupView(
       }
       const button = document.createElement("button");
       button.textContent = MAIL_PRESENTATION.codes.actionLabel;
-      button.disabled = !targetTab;
       button.addEventListener("click", () => onFillCode(item, button));
       card.append(button);
       getElement("results").append(card);
@@ -171,8 +168,7 @@ export function createPopupView(
     setCodeTargetPage,
     readCredentialsAndClearPassword,
     clearAccountEmail,
-    setBusy,
-    setResultButtonsDisabled,
+    setControlsDisabled,
     resetResultLabels,
     markCodeFilled,
     markLinkOpened,

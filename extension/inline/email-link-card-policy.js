@@ -28,7 +28,7 @@ export function isEmailLinkRequestControl(control) {
   if (/^(?:re-?send|send again)\b/i.test(label)) return true;
   return (
     /^(?:send|request|get|email)\b/i.test(label) &&
-    /\b(?:confirm(?:ation)?|verif(?:y|ication)|activat(?:e|ion)|reset|password)\b/i.test(
+    /\b(?:confirm(?:ation)?|verif(?:y|ication)|activat(?:e|ion)|sign[- ]?in|log[- ]?in|reset|password)\b/i.test(
       label,
     ) &&
     /\b(?:e-?mail|link)\b/i.test(label)

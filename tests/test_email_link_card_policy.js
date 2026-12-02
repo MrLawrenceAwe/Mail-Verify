@@ -14,7 +14,7 @@ const item = {
   uid: 1,
 };
 
-test("recognises controls that request another confirmation message", () => {
+test("recognises controls that request another confirmation or sign-in message", () => {
   const control = (textContent) => ({ textContent, getAttribute: () => "" });
   for (const label of [
     "Resend email",
@@ -22,6 +22,8 @@ test("recognises controls that request another confirmation message", () => {
     "Send again",
     "Send confirmation email",
     "Request verification link",
+    "Send sign-in link",
+    "Request login link",
   ])
     assert.equal(isEmailLinkRequestControl(control(label)), true, label);
   assert.equal(isEmailLinkRequestControl(control("Contact support")), false);
@@ -30,6 +32,8 @@ test("recognises controls that request another confirmation message", () => {
     "Resend text message",
     "Resend phone verification",
     "Send again via WhatsApp",
+    "Send SMS login link",
+    "Sign in",
   ])
     assert.equal(isEmailLinkRequestControl(control(label)), false, label);
 });

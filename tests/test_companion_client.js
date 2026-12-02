@@ -15,14 +15,14 @@ test("distinguishes unavailable native hosts from operational status errors", as
       throw new Error("Host not installed");
     },
   });
-  assert.throws(
-    () => unavailable.sendSessionRequest("status"),
+  await assert.rejects(
+    unavailable.sendOneOffRequest({ action: "status" }),
     CompanionUnavailableError,
   );
 
   const runtime = createMockNativeRuntime();
   const client = createCompanionClient(runtime, createTimerQueue());
-  const denied = client.sendSessionRequest("status");
+  const denied = client.sendOneOffRequest({ action: "status" });
   runtime.ports[0].reply({
     ok: false,
     error: "Keychain access was denied. Unlock your login Keychain.",
@@ -33,23 +33,25 @@ test("distinguishes unavailable native hosts from operational status errors", as
       !(error instanceof CompanionUnavailableError) &&
       /Keychain access was denied/.test(error.message),
   );
+  assert.equal(runtime.ports[0].closed, true);
 
-  const missingHost = client.sendSessionRequest("status");
-  runtime.ports[0].disconnect();
+  const missingHost = client.sendOneOffRequest({ action: "status" });
+  runtime.ports[1].disconnect();
   await assert.rejects(missingHost, CompanionUnavailableError);
 });
 
-test("reuses the host and ignores replies from closed ports", async () => {
+test("reuses the inbox session and ignores replies from closed ports", async () => {
   const runtime = createMockNativeRuntime();
   const { ports } = runtime;
   const client = createCompanionClient(runtime, createTimerQueue());
-  const status = client.sendSessionRequest("status");
-  ports[0].reply({ ok: true, accountEmails: ["test@yahoo.com"] });
-  assert.deepEqual((await status).accountEmails, ["test@yahoo.com"]);
   const first = client.sendSessionRequest("codes");
   ports[0].reply({ ok: true, codes: [code] });
   assert.equal((await first).codes[0].code, code.code);
-  assert.equal(ports.length, 1, "startup and checks reuse one native host");
+  const second = client.sendSessionRequest("codes", true);
+  assert.equal(ports.length, 1, "consecutive inbox checks reuse one native host");
+  assert.deepEqual(ports[0].messages.at(-1), { action: "codes", collectOnly: true });
+  ports[0].reply({ ok: true, codes: [] });
+  assert.deepEqual((await second).codes, []);
   const interrupted = client.sendSessionRequest("codes");
   client.closeSession();
   await assert.rejects(interrupted, /interrupted/);
@@ -69,7 +71,7 @@ test("rejects overlapping session requests without losing the first response", a
   const client = createCompanionClient(runtime, createTimerQueue());
   const first = client.sendSessionRequest("codes");
   assert.throws(
-    () => client.sendSessionRequest("status"),
+    () => client.sendSessionRequest("codes", true),
     /already in progress/,
   );
   runtime.ports.at(-1).reply({ ok: true, codes: [code] });
@@ -112,7 +114,7 @@ test("silent hosts time out, disconnect, and allow a fresh request", async () =>
   const runtime = createMockNativeRuntime();
   const { ports } = runtime;
   const client = createCompanionClient(runtime, timers);
-  const stalled = client.sendSessionRequest("status");
+  const stalled = client.sendOneOffRequest({ action: "status" });
   const rejected = assert.rejects(stalled, /too long/);
   await timers.runNextWithDelay(35_000);
   await rejected;

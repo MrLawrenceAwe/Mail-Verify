@@ -183,7 +183,7 @@ export function startCodePicker({
     const checkToken = checks.start();
     if (!view.hasCodes()) view.setStatus("Checking your inboxes…");
     try {
-      const collectOnly = scanSchedule.beginRequest();
+      const { collectOnly } = scanSchedule.beginRequest();
       const response = await requestInlineCheck(
         chrome.runtime,
         "codes",

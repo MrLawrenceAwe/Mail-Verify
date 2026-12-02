@@ -16,7 +16,7 @@ export function createScanSchedule({ clock, intervalMs }) {
       const now = clock.now();
       const collectOnly = pending && now < nextScanAt;
       if (!collectOnly) nextScanAt = now + intervalMs;
-      return collectOnly;
+      return { collectOnly };
     },
     recordResponse(scanPending) {
       pending = scanPending === true;
